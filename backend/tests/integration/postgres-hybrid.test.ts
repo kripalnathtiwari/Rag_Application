@@ -118,7 +118,9 @@ describe('PostgreSQL (Supabase), pgvector, FTS, RLS & BullMQ (Upstash) Integrati
     await closePool();
   });
 
-  it('enforces RLS tenant isolation and executes vector, keyword, RRF hybrid search, citations & cascade delete', async () => {
+  it(
+    'enforces RLS tenant isolation and executes vector, keyword, RRF hybrid search, citations & cascade delete',
+    async () => {
     if (dbError) {
       throw new Error(dbError);
     }
@@ -323,9 +325,13 @@ describe('PostgreSQL (Supabase), pgvector, FTS, RLS & BullMQ (Upstash) Integrati
       return Number(res.rows[0]?.count ?? 0);
     });
     expect(remainingChunks).toBe(0);
-  });
+  },
+  60_000,
+  );
 
-  it('processes and retries ingestion jobs end-to-end via BullMQ & Redis TCP worker', async () => {
+  it(
+    'processes and retries ingestion jobs end-to-end via BullMQ & Redis TCP worker',
+    async () => {
     if (dbError) {
       throw new Error(dbError);
     }
@@ -446,5 +452,7 @@ describe('PostgreSQL (Supabase), pgvector, FTS, RLS & BullMQ (Upstash) Integrati
       await workerConn.quit();
       await queueConn.quit();
     }
-  });
+  },
+  60_000,
+  );
 });

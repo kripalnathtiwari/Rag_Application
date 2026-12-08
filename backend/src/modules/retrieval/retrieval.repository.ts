@@ -139,7 +139,7 @@ export class PostgresRetrievalRepository implements RetrievalRepository {
 
         const sql = `
           WITH ts_q AS (
-            SELECT websearch_to_tsquery($2::regconfig, $3) AS q
+            SELECT websearch_to_tsquery(($2::text)::regconfig, $3) AS q
           )
           SELECT
             dc.id AS chunk_id,

@@ -68,14 +68,13 @@ async function detectAppRole(client: PoolClient): Promise<boolean> {
     return hasAppRole;
   }
   try {
-    const res = await client.query<{ exists: boolean }>(
-      `SELECT (
-         EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hybrid_rag_app')
-         AND pg_has_role(current_user, 'hybrid_rag_app', 'MEMBER')
-       ) AS exists`,
-    );
-    hasAppRole = Boolean(res.rows[0]?.exists);
+    await client.query('SAVEPOINT sp_detect_app_role');
+    await client.query('SET LOCAL ROLE hybrid_rag_app');
+    await client.query('RESET ROLE');
+    await client.query('RELEASE SAVEPOINT sp_detect_app_role');
+    hasAppRole = true;
   } catch {
+    await client.query('ROLLBACK TO SAVEPOINT sp_detect_app_role').catch(() => undefined);
     hasAppRole = false;
   }
   return hasAppRole;

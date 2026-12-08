@@ -87,7 +87,7 @@ export class PostgresIngestionRepository implements IngestionRepository {
         batch.forEach((chunk, idx) => {
           const base = idx * 11;
           placeholders.push(
-            `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7}::vector, $${base + 8}, $${base + 9}, to_tsvector($${base + 9}::regconfig, $${base + 5}), $${base + 10}, $${base + 11}::jsonb)`,
+            `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7}::vector, $${base + 8}, $${base + 9}::text, to_tsvector(($${base + 9}::text)::regconfig, $${base + 5}), $${base + 10}, $${base + 11}::jsonb)`,
           );
           values.push(
             params.tenantId,
