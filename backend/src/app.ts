@@ -11,6 +11,7 @@ import { metricsRegistry } from './config/metrics.js';
 import { openApiSpec } from './config/openapi.js';
 import { createRequestLogger, requestMetricsMiddleware } from './middleware/requestLogger.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { ForbiddenError } from './utils/errors.js';
 import { PostgresAuthRepository } from './modules/auth/auth.repository.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { AuthController } from './modules/auth/auth.controller.js';
@@ -66,15 +67,18 @@ export function createApp(deps: AppDependencies = {}): Express {
 
   const allowedOrigins = env.CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean);
   app.use(
-    cors({
-      origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
-          callback(null, true);
-          return;
-        }
-        callback(new Error('Origin not allowed by CORS'));
-      },
-      credentials: true,
+    cors((req, callback) => {
+      const origin = req.headers.origin;
+      const host = req.headers.host;
+      const isSameOrigin =
+        Boolean(origin && host) &&
+        (origin === `http://${host}` || origin === `https://${host}`);
+
+      if (!origin || isSameOrigin || allowedOrigins.includes(origin)) {
+        callback(null, { origin: true, credentials: true });
+        return;
+      }
+      callback(new ForbiddenError('Origin not allowed by CORS'));
     }),
   );
 
