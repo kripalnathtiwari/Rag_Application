@@ -515,7 +515,7 @@ export function App() {
                   <form className="upload-card" onSubmit={handleUpload}>
                     <strong style={{ fontSize: 13 }}>Upload Document</strong>
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      PDF, DOCX, TXT, Markdown, CSV (stored in R2, ingested via BullMQ)
+                      PDF, DOCX, TXT, Markdown, CSV (stored in Supabase DB, ingested via BullMQ)
                     </span>
                     <input
                       type="file"

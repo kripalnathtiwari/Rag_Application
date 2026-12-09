@@ -7,6 +7,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { getEnv } from '../../config/env.js';
+import { PostgresStorageService } from './postgresStorage.service.js';
 import type { StorageObjectMetadata, StorageProvider, UploadObjectInput } from './storage.types.js';
 
 export class R2StorageService implements StorageProvider {
@@ -21,15 +22,15 @@ export class R2StorageService implements StorageProvider {
     client?: S3Client;
   }) {
     const env = getEnv();
-    this.bucket = options?.bucket ?? env.R2_BUCKET;
+    this.bucket = options?.bucket ?? env.R2_BUCKET ?? '';
     this.client =
       options?.client ??
       new S3Client({
         region: 'auto',
-        endpoint: options?.endpoint ?? env.R2_ENDPOINT,
+        endpoint: options?.endpoint ?? env.R2_ENDPOINT ?? '',
         credentials: {
-          accessKeyId: options?.accessKeyId ?? env.R2_ACCESS_KEY_ID,
-          secretAccessKey: options?.secretAccessKey ?? env.R2_SECRET_ACCESS_KEY,
+          accessKeyId: options?.accessKeyId ?? env.R2_ACCESS_KEY_ID ?? '',
+          secretAccessKey: options?.secretAccessKey ?? env.R2_SECRET_ACCESS_KEY ?? '',
         },
         forcePathStyle: true,
       });
@@ -110,4 +111,12 @@ export class R2StorageService implements StorageProvider {
 
 export function buildDocumentStorageKey(tenantId: string, documentId: string, safeFilename: string): string {
   return `tenants/${tenantId}/documents/${documentId}/${safeFilename}`;
+}
+
+export function createStorageProviderFromEnv(): StorageProvider {
+  const env = getEnv();
+  if (env.STORAGE_PROVIDER === 'r2') {
+    return new R2StorageService();
+  }
+  return new PostgresStorageService();
 }

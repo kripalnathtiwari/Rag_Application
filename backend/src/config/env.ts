@@ -48,11 +48,12 @@ export const envSchema = z.object({
   RERANKING_PROVIDER: z.enum(['none', 'openai', 'cohere', 'cross-encoder']).default('none'),
   RERANKING_API_KEY: z.string().optional(),
 
-  R2_ACCOUNT_ID: z.string().min(1, 'R2_ACCOUNT_ID is required'),
-  R2_ACCESS_KEY_ID: z.string().min(1, 'R2_ACCESS_KEY_ID is required'),
-  R2_SECRET_ACCESS_KEY: z.string().min(1, 'R2_SECRET_ACCESS_KEY is required'),
-  R2_BUCKET: z.string().min(1, 'R2_BUCKET is required'),
-  R2_ENDPOINT: z.string().url('R2_ENDPOINT must be a valid URL'),
+  STORAGE_PROVIDER: z.enum(['postgres', 'r2']).default('postgres'),
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_BUCKET: z.string().optional(),
+  R2_ENDPOINT: z.string().url('R2_ENDPOINT must be a valid URL').optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -68,6 +69,13 @@ export function parseEnv(rawEnv: Record<string, string | undefined>): Env {
   const env = result.data;
   if (env.CHUNK_OVERLAP_TOKENS >= env.CHUNK_SIZE_TOKENS) {
     throw new Error('Invalid environment configuration: CHUNK_OVERLAP_TOKENS must be smaller than CHUNK_SIZE_TOKENS');
+  }
+  if (env.STORAGE_PROVIDER === 'r2') {
+    for (const key of ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET', 'R2_ENDPOINT'] as const) {
+      if (!env[key]) {
+        throw new Error(`Invalid environment configuration: ${key} is required when STORAGE_PROVIDER=r2`);
+      }
+    }
   }
   return env;
 }

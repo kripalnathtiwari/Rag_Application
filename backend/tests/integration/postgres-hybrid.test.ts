@@ -19,6 +19,7 @@ import { PostgresConversationsRepository } from '../../src/modules/conversations
 import { ConversationsService } from '../../src/modules/conversations/conversations.service.js';
 import { RagService } from '../../src/modules/rag/rag.service.js';
 import { createIngestionWorker } from '../../src/workers/ingestion.worker.js';
+import { PostgresStorageService } from '../../src/modules/storage/postgresStorage.service.js';
 import {
   createRedisConnection,
   INGESTION_QUEUE_NAME,
@@ -325,6 +326,42 @@ describe('PostgreSQL (Supabase), pgvector, FTS, RLS & BullMQ (Upstash) Integrati
       return Number(res.rows[0]?.count ?? 0);
     });
     expect(remainingChunks).toBe(0);
+
+    // Supabase document_blobs binary storage + RLS + cascade delete on document removal
+    const pgStorage = new PostgresStorageService();
+    const blobDocId = randomUUID();
+    const blobKey = `tenants/${userA.tenantId}/documents/${blobDocId}/sample.pdf`;
+    const pdfPayload = Buffer.from('%PDF-1.7\n%Sample stored in Supabase document_blobs', 'latin1');
+
+    await docsRepo.createDocument({
+      id: blobDocId,
+      tenantId: userA.tenantId,
+      courseId: null,
+      uploadedBy: userA.userId,
+      title: 'Blob PDF',
+      originalFilename: 'sample.pdf',
+      mimeType: 'application/pdf',
+      byteSize: pdfPayload.length,
+      sha256: createHash('sha256').update(pdfPayload).digest('hex'),
+      storageKey: blobKey,
+      metadata: {},
+    });
+
+    await pgStorage.uploadObject({
+      key: blobKey,
+      body: pdfPayload,
+      contentType: 'application/pdf',
+      metadata: { tenantId: userA.tenantId, documentId: blobDocId },
+    });
+
+    const head = await pgStorage.headObject(blobKey);
+    expect(head?.contentLength).toBe(pdfPayload.length);
+    const downloaded = await pgStorage.downloadObject(blobKey);
+    expect(downloaded.equals(pdfPayload)).toBe(true);
+
+    // Deleting document removes blob automatically via trigger
+    await docsRepo.deleteDocument(userA.tenantId, blobDocId);
+    expect(await pgStorage.headObject(blobKey)).toBeNull();
   },
   60_000,
   );

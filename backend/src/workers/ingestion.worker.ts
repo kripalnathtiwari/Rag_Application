@@ -8,7 +8,7 @@ import { ChunkerService } from '../modules/ingestion/chunker.service.js';
 import { PostgresIngestionRepository } from '../modules/ingestion/ingestion.repository.js';
 import { DocumentIngestionService } from '../modules/ingestion/ingestion.service.js';
 import { TextExtractorService } from '../modules/ingestion/textExtractor.service.js';
-import { R2StorageService } from '../modules/storage/storage.service.js';
+import { createStorageProviderFromEnv } from '../modules/storage/storage.service.js';
 import {
   createRedisConnection,
   INGESTION_QUEUE_NAME,
@@ -33,7 +33,7 @@ export function createIngestionWorker(options: CreateIngestionWorkerOptions = {}
     options.ingestionService ??
     new DocumentIngestionService(
       new PostgresIngestionRepository(),
-      new R2StorageService(),
+      createStorageProviderFromEnv(),
       new TextExtractorService(),
       new ChunkerService(),
       new OpenAIEmbeddingService(),

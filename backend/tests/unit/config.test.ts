@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import request from 'supertest';
 import { parseEnv, resetEnvCache } from '../../src/config/env.js';
+import { parseTenantAndDocumentFromStorageKey } from '../../src/modules/storage/postgresStorage.service.js';
 import { createApp } from '../../src/app.js';
 
 const validBaseEnv: Record<string, string> = {
@@ -72,6 +73,28 @@ describe('Phase 1: Environment Configuration & App Skeleton', () => {
         JWT_SECRET: 'short',
       }),
     ).toThrow(/JWT_SECRET/);
+  });
+
+  it('defaults STORAGE_PROVIDER to postgres without requiring R2 keys, and enforces R2 keys when STORAGE_PROVIDER=r2', () => {
+    const withoutR2 = { ...validBaseEnv };
+    delete withoutR2.R2_ACCOUNT_ID;
+    delete withoutR2.R2_ACCESS_KEY_ID;
+    delete withoutR2.R2_SECRET_ACCESS_KEY;
+    delete withoutR2.R2_BUCKET;
+    delete withoutR2.R2_ENDPOINT;
+
+    const pgEnv = parseEnv(withoutR2);
+    expect(pgEnv.STORAGE_PROVIDER).toBe('postgres');
+
+    expect(() => parseEnv({ ...withoutR2, STORAGE_PROVIDER: 'r2' })).toThrow(/R2_ACCOUNT_ID is required/);
+
+    const parsedKey = parseTenantAndDocumentFromStorageKey(
+      'tenants/11111111-1111-4111-8111-111111111111/documents/22222222-2222-4222-8222-222222222222/notes.pdf',
+    );
+    expect(parsedKey).toEqual({
+      tenantId: '11111111-1111-4111-8111-111111111111',
+      documentId: '22222222-2222-4222-8222-222222222222',
+    });
   });
 
   it('responds on /health, /ready, and /metrics', async () => {

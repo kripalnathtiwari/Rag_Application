@@ -15,7 +15,7 @@ import { PostgresAuthRepository } from './modules/auth/auth.repository.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { AuthController } from './modules/auth/auth.controller.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
-import { R2StorageService } from './modules/storage/storage.service.js';
+import { createStorageProviderFromEnv } from './modules/storage/storage.service.js';
 import type { StorageProvider } from './modules/storage/storage.types.js';
 import { BullMqIngestionQueue, type IngestionQueueClient } from './queues/ingestion.queue.js';
 import { PostgresDocumentsRepository } from './modules/documents/documents.repository.js';
@@ -144,7 +144,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   const authController = new AuthController(authService);
   app.use('/api/v1/auth', createAuthRouter(authController, authService));
 
-  const storageProvider = deps.storageProvider ?? new R2StorageService();
+  const storageProvider = deps.storageProvider ?? createStorageProviderFromEnv();
   const ingestionQueue = deps.ingestionQueue ?? new BullMqIngestionQueue();
   const documentsService =
     deps.documentsService ??
